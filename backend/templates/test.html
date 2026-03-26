@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+    <h1>Login</h1>
+     <input id="username" value="Hycent201" placeholder="Username"><br>
+     <input id="password" type="password" placeholder="Password"><br>
+     <button onclick="login()">Login</button>
+     <div id="result" style="margin-top:20px; padding:10px; background:#f0f0f0;"></div>
+     <script>
+     function login() {
+         const username = document.getElementById("username").value;
+         const password = document.getElementById('password').value;
+
+         document.getElementById("result").innerHTML = "Attempting login...";
+
+         fetch('http://127.0.0.1:8000/api/auth/login/',{
+             method: 'POST',
+             headers: {'Content-Type': 'application/json'},
+             body: JSON.stringify({ username: username, password: password})
+         })
+         .then(response => response.json())
+         .then(data => {
+             document.getElementById("result").innerHTML =
+                  "Response: " + JSON.stringify(data, null, 2);
+         })
+         .catch(error => {
+             document.getElementById("result").innerHTML =
+                 "Error: " + error;
+         });
+     }
+     </script>
+</body>
+</html>

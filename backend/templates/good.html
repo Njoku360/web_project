@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Get profile</title>
+</head>
+<body>
+    <div class="step">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="loginAndGetProfile()">Login</button>
+    </div>
+
+    <div id="result" class="step">
+        Results will appear here...
+    </div>
+
+    <script>
+    async function loginAndGetProfile() {
+        const password = document.getElementById("password").value;
+        const resultDiv = document.getElementById('result');
+
+        if (!password) {
+            resultDiv.innerHTML = '<span style="color: red;">Enter password</span>';
+            return;
+        }
+
+        resultDiv.innerHTML = '<span style="color: blue;"> Logging in...</span>';
+
+        try {
+             const loginRes = await fetch('http://localhost:8000/api/auth/login/',{
+                 method: 'POST',
+                 headers:{'Content-Type': 'application/json'},
+                 body: JSON.stringify({
+                     username: 'Hycent201',
+                     password: password
+                 })
+             });
+             const loginData = await loginRes.json();
+             let token = null;
+
+             if (loginData.access) token = loginData.access;
+             else if (loginData.token) token = loginData.token;
+             else if (loginData.tokens?.access) token = loginData.tokens.access;
+             else if (loginData.data?.access) token = loginData.data.access;
+             else if (loginData.access_token) token = loginData.data.access_token;
+
+             if (!token) {
+                  resultDiv.innerHTML = `
+                   <p>Login response doesn't contain a token.</p>
+                  `;
+                  return;
+             }
+             resultDiv.innerHTML = `
+                 <span style="color: blue;">Token received!</span><br>
+                 <small>Token: ${token && typeof token === 'string' ?token.substring(0, 50) + '...' : 'NO TOKEN!'}</small><br><br>
+                 <span style="color: blue;">Fetching profile...</span>
+             `;
+
+
+
+             const profileRes = await fetch('http://localhost:8000/api/auth/me', {
+                 headers: {
+                       'Authorization': 'Bearer ' + token,
+                       'Content-Type': 'application/json'
+                 }
+             });
+
+             const profileData = await profileRes.json();
+
+             resultDiv.innerHTML = `
+                 <div style="margin: 15px 0;">
+                     <p><strong>Username:</strong> ${profileData.user?.username || 'N/A'}</p>
+                     <p><strong>Email:</strong> ${profileData.user?.email || 'N/A'}</p>
+                     <p><strong>Name:</strong> ${profileData.user?.first_name || ''}${profileData.user?.last_name || ''}</p>
+                     <p><strong>User ID:</strong> ${profileData.user?.id || 'N/A'}</p>
+
+                     ${profileData.profile?.bio ? `<p><strong>Bio:</strong> ${profileData.profile.bio}</p>`: ''}
+                     ${profileData.profile?.phone ? `<p><strong>Phone:</strong> ${profileData.profile.phone}</p>`: ''}
+
+                </div>
+             `;
+        } catch(error) {
+            resultDiv.innerHTML = `
+                 <p>${error.message}</p>
+            `;
+        }
+    }
+    </script>
+</body>
+</html>
